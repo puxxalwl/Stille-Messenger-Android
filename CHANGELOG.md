@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   punched-direct route. Updated core submodule to `41ddf597` (API 2.10.0),
   which also includes IPv6 direct sessions and UPnP mapping in the native core.
 
+## [3.5.1] - 2026-11-29
+
+### Fixed
+- Message long-press opens the reaction emoji picker; messages show reaction badges only after someone has reacted.
+- Replaced the hard-coded three-emoji choices with a searchable Unicode emoji picker and category tabs.
+
 ## [Unreleased]
 
 ### Changed

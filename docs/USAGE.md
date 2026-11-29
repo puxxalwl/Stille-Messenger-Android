@@ -76,6 +76,10 @@ network/router cannot establish a direct path; NAT traversal is not guaranteed
 for every NAT type. Core 2.10 also tries IPv6 direct paths and UPnP mapping
 when available, subject to router and network support.
 
+## Message reactions
+
+Long-press a message to open the emoji picker. Browse categories or search by emoji name, then tap an emoji to react. Reaction badges appear under a message only after someone has reacted; tap a badge to add your reaction or remove your own. The current core API stores one Unicode codepoint per reaction, so combined emoji such as family or skin-tone sequences are not available as a single reaction.
+
 ## Profile photo
 
 In Profile, choose **Set photo** / **Change photo**. The system picker

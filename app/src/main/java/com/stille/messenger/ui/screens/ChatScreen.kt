@@ -2,11 +2,16 @@ package com.stille.messenger.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -241,19 +246,79 @@ fun ChatScreen(
 
 @Composable
 fun MessageRow(message: Message, onReaction: (Int, Boolean) -> Unit = { _, _ -> }) {
-    var showPicker by remember(message.msgId.toList()) { mutableStateOf(false) }
-    ChatBubble(message.mine, message.delivered, message.body, timestamp = formatTime(message.tsMs, StilleColors.language), entities = message.entities, reactions = message.reactions, onReaction = onReaction, onOpenReactionPicker = { showPicker = true })
-    if (showPicker) AlertDialog(
-        onDismissRequest = { showPicker = false },
-        title = { Text(copy("Реакция", "React")) },
+    var showPicker by remember(com.stille.messenger.ui.messageKey(message)) { mutableStateOf(false) }
+    ChatBubble(
+        message.mine,
+        message.delivered,
+        message.body,
+        timestamp = formatTime(message.tsMs, StilleColors.language),
+        entities = message.entities,
+        reactions = message.reactions,
+        onReaction = onReaction,
+        onOpenReactionPicker = { showPicker = true }
+    )
+    if (showPicker) ReactionPickerDialog(
+        selectedEmoji = message.reactions.map { it.codepoint }.toSet(),
+        onDismiss = { showPicker = false },
+        onSelect = { cp ->
+            showPicker = false
+            onReaction(cp, message.reactions.none { it.codepoint == cp && it.mine })
+        }
+    )
+}
+
+@Composable
+private fun ReactionPickerDialog(
+    selectedEmoji: Set<Int>,
+    onDismiss: () -> Unit,
+    onSelect: (Int) -> Unit
+) {
+    var category by remember { mutableStateOf(ReactionEmojiCategory.ALL) }
+    var query by remember { mutableStateOf("") }
+    val emoji = remember(category, query) { reactionEmojiCodepoints(category, query) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(copy("Эмодзи", "Emoji")) },
         text = {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf(0x2764, 0x1F44D, 0x1F602).forEach { cp ->
-                    Text(String(Character.toChars(cp)), modifier = Modifier.clickable { showPicker = false; onReaction(cp, true) }, style = MaterialTheme.typography.headlineSmall)
+            Column(Modifier.fillMaxWidth()) {
+                androidx.compose.foundation.text.BasicTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                    singleLine = true,
+                    decorationBox = { inner ->
+                        Box {
+                            if (query.isEmpty()) Text(copy("Поиск эмодзи", "Search emoji"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            inner()
+                        }
+                    }
+                )
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    ReactionEmojiCategory.entries.forEach { item ->
+                        FilterChip(
+                            selected = category == item,
+                            onClick = { category = item },
+                            label = { Text(if (StilleColors.language == "en") item.titleEn else item.titleRu) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(7),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                    contentPadding = PaddingValues(2.dp)
+                ) {
+                    items(emoji, key = { it }) { cp ->
+                        val char = String(Character.toChars(cp))
+                        TextButton(onClick = { onSelect(cp) }, contentPadding = PaddingValues(0.dp)) {
+                            Text(char, style = MaterialTheme.typography.headlineSmall,
+                                color = if (cp in selectedEmoji) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { showPicker = false }) { Text(copy("Закрыть", "Close")) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(copy("Закрыть", "Close")) } }
     )
 }
 

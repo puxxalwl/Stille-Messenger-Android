@@ -3,6 +3,8 @@ package com.stille.messenger.ui.components
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.animateColorAsState
@@ -203,27 +205,29 @@ fun ChatBubble(
         contentAlignment = if (isMine) Alignment.CenterEnd else Alignment.CenterStart
     ) {
         Column(
-            Modifier.widthIn(max = 340.dp).background(background, RoundedCornerShape(20.dp, 20.dp, if (isMine) 6.dp else 20.dp, if (isMine) 20.dp else 6.dp)).padding(horizontal = 14.dp, vertical = 10.dp)
+            Modifier.widthIn(max = 340.dp)
+                .background(background, RoundedCornerShape(20.dp, 20.dp, if (isMine) 6.dp else 20.dp, if (isMine) 20.dp else 6.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .then(if (onOpenReactionPicker != null) Modifier.combinedClickable(onClick = {}, onLongClick = { onOpenReactionPicker.invoke() }) else Modifier)
         ) {
-            Text(annotated, color = foreground, style = MaterialTheme.typography.bodyLarge, modifier = if (onOpenReactionPicker != null) Modifier.combinedClickable(onClick = {}, onLongClick = { onOpenReactionPicker.invoke() }) else Modifier)
+            Text(annotated, color = foreground, style = MaterialTheme.typography.bodyLarge)
             val groupedReactions = reactions.filter { it.codepoint in 0..0x10FFFF && it.codepoint !in 0xD800..0xDFFF }.groupBy { it.codepoint }
-            if (groupedReactions.isNotEmpty() || onOpenReactionPicker != null) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 5.dp)) {
-                groupedReactions.forEach { (codepoint, values) ->
-                    val emoji = String(Character.toChars(codepoint))
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (values.any { it.mine }) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
-                        modifier = Modifier.clickable { onReaction(codepoint, !values.any { it.mine }) }
-                    ) { Text("$emoji ${values.size}", modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), style = MaterialTheme.typography.labelMedium) }
-                }
-                listOf(0x2764, 0x1F44D, 0x1F602).forEach { codepoint ->
-                    if (groupedReactions[codepoint].isNullOrEmpty()) {
-                        Text(String(Character.toChars(codepoint)), modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onReaction(codepoint, true) }.padding(horizontal = 4.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium)
+            if (groupedReactions.isNotEmpty()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(top = 5.dp).horizontalScroll(rememberScrollState())
+                ) {
+                    groupedReactions.forEach { (codepoint, values) ->
+                        val emoji = String(Character.toChars(codepoint))
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (values.any { it.mine }) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
+                            modifier = Modifier.clickable { onReaction(codepoint, !values.any { it.mine }) }
+                        ) {
+                            Text("$emoji ${values.size}", modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                 }
-            }
-            onOpenReactionPicker?.let { openPicker ->
-                TextButton(onClick = openPicker, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) { Text("＋", color = foreground, style = MaterialTheme.typography.labelMedium) }
             }
             if (timestamp.isNotEmpty() || isMine) {
                 Spacer(Modifier.height(4.dp))
